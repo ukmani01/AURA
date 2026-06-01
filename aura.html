@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AURA — The Operating System for Software Creation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@300;400;500&family=Instrument+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --surface: #111113;
+    --surface-2: #18181c;
+    --border: #222228;
+    --border-light: #2e2e38;
+    --text-primary: #f0eff4;
+    --text-secondary: #8b8a96;
+    --text-muted: #4a4958;
+    --accent: #e8a020;
+    --accent-dim: rgba(232,160,32,0.12);
+    --accent-glow: rgba(232,160,32,0.06);
+    --green: #3ecf8e;
+    --red: #f55858;
+    --mono: 'JetBrains Mono', monospace;
+    --serif: 'DM Serif Display', serif;
+    --sans: 'Instrument Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: var(--sans);
+    font-weight: 300;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* GRID BACKGROUND */
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 64px 64px;
+    opacity: 0.35;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 0 40px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(10,10,11,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: var(--serif);
+    font-size: 1.4rem;
+    letter-spacing: 0.15em;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nav-logo-dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+    text-decoration: none;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--text-primary); }
+
+  .nav-badge {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 3px 10px;
+    letter-spacing: 0.1em;
+  }
+
+  /* SECTIONS */
+  section {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HERO */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 120px 40px 80px;
+    text-align: center;
+  }
+
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.2s forwards;
+  }
+
+  .hero-eyebrow::before, .hero-eyebrow::after {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 1px;
+    background: var(--accent);
+    opacity: 0.5;
+  }
+
+  .hero-title {
+    font-family: var(--serif);
+    font-size: clamp(3.2rem, 8vw, 7.5rem);
+    line-height: 1.0;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    margin-bottom: 12px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.4s forwards;
+  }
+
+  .hero-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero-subtitle-line {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 0.15em;
+    margin-bottom: 48px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.5s forwards;
+  }
+
+  .hero-headline {
+    font-size: clamp(1.1rem, 2.5vw, 1.55rem);
+    font-weight: 400;
+    color: var(--text-secondary);
+    max-width: 640px;
+    line-height: 1.55;
+    margin: 0 auto 20px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.6s forwards;
+  }
+
+  .hero-sub {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    max-width: 480px;
+    margin: 0 auto 56px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.7s forwards;
+  }
+
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.85s forwards;
+  }
+
+  .btn-primary {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 16px 36px;
+    background: var(--accent);
+    color: #0a0a0b;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .btn-primary:hover::after { opacity: 0.1; }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 15px 32px;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-light);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+  }
+
+  /* SCROLL INDICATOR */
+  .scroll-indicator {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    animation: fadeIn 1s ease 1.5s forwards;
+  }
+
+  .scroll-indicator span {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .scroll-line {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, var(--border-light), transparent);
+    animation: scrollDown 1.5s ease infinite;
+  }
+
+  @keyframes scrollDown {
+    0% { transform: scaleY(0); transform-origin: top; }
+    50% { transform: scaleY(1); transform-origin: top; }
+    51% { transform: scaleY(1); transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* SECTION HEADERS */
+  .section-header {
+    margin-bottom: 72px;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    max-width: 80px;
+  }
+
+  .section-title {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    line-height: 1.1;
+    color: var(--text-primary);
+    margin-bottom: 16px;
+  }
+
+  .section-desc {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    max-width: 520px;
+    line-height: 1.7;
+  }
+
+  /* ARCHITECTURE SECTION */
+  #architecture {
+    padding: 120px 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .arch-container {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  .arch-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .arch-node {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 24px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    transition: all 0.3s ease;
+    cursor: default;
+  }
+
+  .arch-node:hover {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .arch-node:hover .arch-node-icon {
+    color: var(--accent);
+  }
+
+  .arch-connector {
+    width: 1px;
+    height: 28px;
+    background: var(--border-light);
+    margin-left: 47px;
+    position: relative;
+  }
+
+  .arch-connector::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: -3px;
+    width: 7px;
+    height: 7px;
+    border-right: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-light);
+    transform: rotate(45deg);
+  }
+
+  .arch-node-num {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    min-width: 22px;
+    letter-spacing: 0.05em;
+  }
+
+  .arch-node-icon {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    min-width: 80px;
+    letter-spacing: 0.05em;
+    transition: color 0.3s;
+  }
+
+  .arch-node-label {
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    flex: 1;
+  }
+
+  .arch-node-desc {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-align: right;
+    letter-spacing: 0.03em;
+  }
+
+  /* ARCH INFO PANEL */
+  .arch-info {
+    position: sticky;
+    top: 100px;
+  }
+
+  .arch-info-card {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+
+  .arch-info-title {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .arch-metric {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .arch-metric:last-child { border-bottom: none; }
+
+  .arch-metric-label {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    letter-spacing: 0.05em;
+  }
+
+  .arch-metric-value {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .arch-metric-value.green { color: var(--green); }
+
+  /* GENERATION SECTION */
+  #generation {
+    padding: 120px 40px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .gen-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .gen-layout {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  /* GENERATION CONSOLE */
+  .gen-console {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .gen-console-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+
+  .gen-console-dots {
+    display: flex;
+    gap: 8px;
+  }
+
+  .gen-console-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+
+  .gen-console-dot:nth-child(1) { background: #f55858; }
+  .gen-console-dot:nth-child(2) { background: #e8a020; }
+  .gen-console-dot:nth-child(3) { background: #3ecf8e; }
+
+  .gen-console-title {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+  }
+
+  .gen-console-status {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  .gen-console-body {
+    padding: 28px;
+    min-height: 360px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    line-height: 1.8;
+    color: var(--text-secondary);
+  }
+
+  .gen-stage {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 6px;
+    transition: all 0.3s ease;
+  }
+
+  .gen-stage-icon {
+    min-width: 14px;
+    margin-top: 2px;
+  }
+
+  .gen-stage-text { flex: 1; }
+
+  .gen-stage-time {
+    color: var(--text-muted);
+    font-size: 0.65rem;
+    min-width: 50px;
+    text-align: right;
+  }
+
+  .stage-pending { color: var(--text-muted); }
+  .stage-active { color: var(--accent); }
+  .stage-done { color: var(--green); }
+  .stage-error { color: var(--red); }
+
+  .spinner {
+    display: inline-block;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* OUTPUT FILES */
+  .output-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .output-group {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .output-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+
+  .output-group-name {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-primary);
+    letter-spacing: 0.05em;
+    font-weight: 500;
+  }
+
+  .output-group-badge {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+  }
+
+  .output-files {
+    padding: 12px 0;
+  }
+
+  .output-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 20px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    transition: background 0.15s;
+  }
+
+  .output-file:hover { background: var(--surface-2); }
+
+  .file-icon {
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    min-width: 14px;
+  }
+
+  .file-name { flex: 1; }
+
+  .file-type {
+    font-size: 0.62rem;
+    color: var(--accent);
+    opacity: 0.7;
+  }
+
+  /* NOTIFICATION */
+  #notification {
+    position: fixed;
+    bottom: 40px;
+    right: 40px;
+    z-index: 1000;
+    min-width: 320px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    padding: 20px 24px;
+    transform: translateX(120%);
+    transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+    backdrop-filter: blur(20px);
+  }
+
+  #notification.show { transform: translateX(0); }
+
+  .notif-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .notif-label.success { color: var(--green); }
+  .notif-label.error { color: var(--red); }
+
+  .notif-message {
+    font-size: 0.88rem;
+    color: var(--text-primary);
+    line-height: 1.5;
+  }
+
+  /* ROADMAP */
+  #roadmap {
+    padding: 120px 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .roadmap-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-top: 64px;
+  }
+
+  .roadmap-item {
+    background: var(--bg);
+    padding: 28px 24px;
+    transition: background 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .roadmap-item:hover { background: var(--surface); }
+
+  .roadmap-item-num {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 16px;
+  }
+
+  .roadmap-item-title {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    line-height: 1.3;
+  }
+
+  .roadmap-item-tag {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .roadmap-item.coming .roadmap-item-title { color: var(--text-secondary); }
+  .roadmap-item.active .roadmap-item-num { color: var(--accent); }
+  .roadmap-item.active { background: var(--accent-glow); }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 48px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer-brand {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    letter-spacing: 0.12em;
+    color: var(--text-primary);
+  }
+
+  .footer-meta {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-align: right;
+  }
+
+  /* DIVIDER */
+  .section-divider {
+    height: 1px;
+    background: var(--border);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* STATS ROW */
+  .stats-row {
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    position: relative;
+    z-index: 1;
+  }
+
+  .stat-item {
+    flex: 1;
+    padding: 32px 40px;
+    border-right: 1px solid var(--border);
+    transition: background 0.2s;
+  }
+
+  .stat-item:last-child { border-right: none; }
+  .stat-item:hover { background: var(--surface); }
+
+  .stat-value {
+    font-family: var(--serif);
+    font-size: 2.4rem;
+    color: var(--text-primary);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* MOBILE */
+  @media (max-width: 900px) {
+    nav { padding: 0 20px; }
+    .nav-links { display: none; }
+    #hero { padding: 100px 24px 80px; }
+    .arch-container { grid-template-columns: 1fr; gap: 48px; }
+    .arch-info { position: static; }
+    .gen-layout { grid-template-columns: 1fr; gap: 40px; }
+    #architecture, #roadmap { padding: 80px 24px; }
+    #generation { padding: 80px 24px; }
+    footer { padding: 32px 24px; flex-direction: column; gap: 16px; text-align: center; }
+    .footer-meta { text-align: center; }
+    .stats-row { flex-direction: column; }
+    .stat-item { border-right: none; border-bottom: 1px solid var(--border); }
+    #notification { right: 20px; left: 20px; min-width: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-dot"></div>
+    AURA
+  </div>
+  <ul class="nav-links">
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#generation">Generate</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><span class="nav-badge">v1.0 Beta</span></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-eyebrow">Riva Web Solutions</div>
+  <h1 class="hero-title">AURA</h1>
+  <div class="hero-subtitle-line">The Operating System for Software Creation</div>
+  <p class="hero-headline">Build Complete Applications<br/>From A Single Action</p>
+  <p class="hero-sub">Generate production-ready frontend and backend applications automatically. One request. Complete architecture.</p>
+  <div class="hero-actions">
+    <button class="btn-primary" id="heroGenerateBtn" onclick="scrollToGenerate()">
+      Generate Full Stack Application
+    </button>
+    <a href="#architecture" class="btn-secondary">View Architecture</a>
+  </div>
+
+  <div class="scroll-indicator">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- STATS ROW -->
+<div class="stats-row">
+  <div class="stat-item">
+    <div class="stat-value">2</div>
+    <div class="stat-label">Applications Generated</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-value">14</div>
+    <div class="stat-label">Output Modules</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-value">1</div>
+    <div class="stat-label">Action Required</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-value">∞</div>
+    <div class="stat-label">Applications Possible</div>
+  </div>
+</div>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <div class="section-header">
+    <div class="section-label">System Architecture</div>
+    <h2 class="section-title">How Generation<br/><em style="font-style:italic">Actually Works</em></h2>
+    <p class="section-desc">No black boxes. No magic. A precise, deterministic pipeline that transforms a single request into a complete application.</p>
+  </div>
+
+  <div class="arch-container">
+    <div>
+      <div class="arch-flow">
+
+        <div class="arch-node">
+          <span class="arch-node-num">01</span>
+          <span class="arch-node-icon">CLIENT</span>
+          <span class="arch-node-label">HTTP Request</span>
+          <span class="arch-node-desc">POST /generate-fullstack</span>
+        </div>
+        <div class="arch-connector"></div>
+
+        <div class="arch-node">
+          <span class="arch-node-num">02</span>
+          <span class="arch-node-icon">SERVER</span>
+          <span class="arch-node-label">Express.js Gateway</span>
+          <span class="arch-node-desc">Port 5000</span>
+        </div>
+        <div class="arch-connector"></div>
+
+        <div class="arch-node">
+          <span class="arch-node-num">03</span>
+          <span class="arch-node-icon">ROUTER</span>
+          <span class="arch-node-label">Route Handler</span>
+          <span class="arch-node-desc">Request routing</span>
+        </div>
+        <div class="arch-connector"></div>
+
+        <div class="arch-node">
+          <span class="arch-node-num">04</span>
+          <span class="arch-node-icon">CONTROLLER</span>
+          <span class="arch-node-label">Generation Controller</span>
+          <span class="arch-node-desc">Orchestration layer</span>
+        </div>
+        <div class="arch-connector"></div>
+
+        <div class="arch-node">
+          <span class="arch-node-num">05</span>
+          <span class="arch-node-icon">SERVICE</span>
+          <span class="arch-node-label">Generation Engine</span>
+          <span class="arch-node-desc">Core logic</span>
+        </div>
+        <div class="arch-connector"></div>
+
+        <div class="arch-node">
+          <span class="arch-node-num">06</span>
+          <span class="arch-node-icon">FILE SYSTEM</span>
+          <span class="arch-node-label">Output Writer</span>
+          <span class="arch-node-desc">Writes to disk</span>
+        </div>
+        <div class="arch-connector"></div>
+
+        <div class="arch-node" style="border-color: var(--accent); background: var(--accent-dim)">
+          <span class="arch-node-num" style="color:var(--accent)">07</span>
+          <span class="arch-node-icon" style="color:var(--accent)">OUTPUT</span>
+          <span class="arch-node-label">Generated Application</span>
+          <span class="arch-node-desc" style="color:var(--accent)">Ready to run</span>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="arch-info">
+      <div class="arch-info-card">
+        <div class="arch-info-title">// Frontend Output</div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Framework</span>
+          <span class="arch-metric-value">React 18</span>
+        </div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Styling</span>
+          <span class="arch-metric-value">Tailwind CSS</span>
+        </div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Pages</span>
+          <span class="arch-metric-value green">✓ Generated</span>
+        </div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Components</span>
+          <span class="arch-metric-value green">✓ Generated</span>
+        </div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Contexts</span>
+          <span class="arch-metric-value green">✓ Generated</span>
+        </div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Hooks</span>
+          <span class="arch-metric-value green">✓ Generated</span>
+        </div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Services</span>
+          <span class="arch-metric-value green">✓ Generated</span>
+        </div>
+      </div>
+
+      <div class="arch-info-card">
+        <div class="arch-info-title">// Backend Output</div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Runtime</span>
+          <span class="arch-metric-value">Node / Express</span>
+        </div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Database</span>
+          <span class="arch-metric-value">MongoDB</span>
+        </div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Authentication</span>
+          <span class="arch-metric-value green">✓ Generated</span>
+        </div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Admin Panel</span>
+          <span class="arch-metric-value green">✓ Generated</span>
+        </div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Product APIs</span>
+          <span class="arch-metric-value green">✓ Generated</span>
+        </div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Cart APIs</span>
+          <span class="arch-metric-value green">✓ Generated</span>
+        </div>
+        <div class="arch-metric">
+          <span class="arch-metric-label">Order APIs</span>
+          <span class="arch-metric-value green">✓ Generated</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GENERATION SECTION -->
+<section id="generation">
+  <div class="gen-inner">
+    <div class="section-header">
+      <div class="section-label">Generation Engine</div>
+      <h2 class="section-title">One Action.<br/><em style="font-style:italic">Complete Application.</em></h2>
+      <p class="section-desc">Press generate. Watch the pipeline execute. Receive a production-ready application.</p>
+    </div>
+
+    <div class="gen-layout">
+      <!-- CONSOLE -->
+      <div>
+        <div class="gen-console">
+          <div class="gen-console-header">
+            <div class="gen-console-dots">
+              <div class="gen-console-dot"></div>
+              <div class="gen-console-dot"></div>
+              <div class="gen-console-dot"></div>
+            </div>
+            <div class="gen-console-title">aura — generation pipeline</div>
+            <div class="gen-console-status" id="consoleStatus">Idle</div>
+          </div>
+          <div class="gen-console-body" id="consoleBody">
+            <div class="gen-stage stage-pending">
+              <span class="gen-stage-icon">○</span>
+              <span class="gen-stage-text">Awaiting generation request...</span>
+              <span class="gen-stage-time"></span>
+            </div>
+            <div class="gen-stage stage-pending" style="margin-top:8px; color: var(--text-muted); font-size:0.68rem">
+              <span class="gen-stage-icon">$</span>
+              <span class="gen-stage-text">POST http://localhost:5000/generate-fullstack</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top: 24px; display: flex; gap: 12px; align-items: center">
+          <button class="btn-primary" id="generateBtn" onclick="runGeneration()">
+            Generate Full Stack Application
+          </button>
+          <span id="genTimer" style="font-family:var(--mono); font-size:0.72rem; color:var(--text-muted)"></span>
+        </div>
+      </div>
+
+      <!-- OUTPUT FILES -->
+      <div class="output-panel">
+        <div class="output-group">
+          <div class="output-group-header">
+            <span class="output-group-name">📁 frontend/</span>
+            <span class="output-group-badge">React + Tailwind</span>
+          </div>
+          <div class="output-files">
+            <div class="output-file"><span class="file-icon">├─</span><span class="file-name">src/pages/</span><span class="file-type">dir</span></div>
+            <div class="output-file"><span class="file-icon">├─</span><span class="file-name">src/components/</span><span class="file-type">dir</span></div>
+            <div class="output-file"><span class="file-icon">├─</span><span class="file-name">src/contexts/</span><span class="file-type">dir</span></div>
+            <div class="output-file"><span class="file-icon">├─</span><span class="file-name">src/hooks/</span><span class="file-type">dir</span></div>
+            <div class="output-file"><span class="file-icon">└─</span><span class="file-name">src/services/</span><span class="file-type">dir</span></div>
+          </div>
+        </div>
+
+        <div class="output-group">
+          <div class="output-group-header">
+            <span class="output-group-name">📁 backend/</span>
+            <span class="output-group-badge">Express + MongoDB</span>
+          </div>
+          <div class="output-files">
+            <div class="output-file"><span class="file-icon">├─</span><span class="file-name">routes/auth.js</span><span class="file-type">.js</span></div>
+            <div class="output-file"><span class="file-icon">├─</span><span class="file-name">routes/products.js</span><span class="file-type">.js</span></div>
+            <div class="output-file"><span class="file-icon">├─</span><span class="file-name">routes/cart.js</span><span class="file-type">.js</span></div>
+            <div class="output-file"><span class="file-icon">├─</span><span class="file-name">routes/orders.js</span><span class="file-type">.js</span></div>
+            <div class="output-file"><span class="file-icon">├─</span><span class="file-name">routes/admin.js</span><span class="file-type">.js</span></div>
+            <div class="output-file"><span class="file-icon">├─</span><span class="file-name">middleware/auth.js</span><span class="file-type">.js</span></div>
+            <div class="output-file"><span class="file-icon">└─</span><span class="file-name">middleware/error.js</span><span class="file-type">.js</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section id="roadmap">
+  <div class="section-header">
+    <div class="section-label">Platform Roadmap</div>
+    <h2 class="section-title">The Ecosystem<br/><em style="font-style:italic">Being Built</em></h2>
+    <p class="section-desc">AURA is not a feature. It is a platform. The current generation engine is only the beginning.</p>
+  </div>
+
+  <div class="roadmap-grid">
+    <div class="roadmap-item active">
+      <div class="roadmap-item-num">01 — Current</div>
+      <div class="roadmap-item-title">Full Stack Generation</div>
+      <div class="roadmap-item-tag">Live</div>
+    </div>
+    <div class="roadmap-item coming">
+      <div class="roadmap-item-num">02 — Next</div>
+      <div class="roadmap-item-title">AI Project Planning</div>
+      <div class="roadmap-item-tag">In Development</div>
+    </div>
+    <div class="roadmap-item coming">
+      <div class="roadmap-item-num">03</div>
+      <div class="roadmap-item-title">AI Architecture Design</div>
+      <div class="roadmap-item-tag">Planned</div>
+    </div>
+    <div class="roadmap-item coming">
+      <div class="roadmap-item-num">04</div>
+      <div class="roadmap-item-title">AI Database Design</div>
+      <div class="roadmap-item-tag">Planned</div>
+    </div>
+    <div class="roadmap-item coming">
+      <div class="roadmap-item-num">05</div>
+      <div class="roadmap-item-title">AI API Generation</div>
+      <div class="roadmap-item-tag">Planned</div>
+    </div>
+    <div class="roadmap-item coming">
+      <div class="roadmap-item-num">06</div>
+      <div class="roadmap-item-title">AI UI Generation</div>
+      <div class="roadmap-item-tag">Planned</div>
+    </div>
+    <div class="roadmap-item coming">
+      <div class="roadmap-item-num">07</div>
+      <div class="roadmap-item-title">AI Deployment</div>
+      <div class="roadmap-item-tag">Planned</div>
+    </div>
+    <div class="roadmap-item coming">
+      <div class="roadmap-item-num">08</div>
+      <div class="roadmap-item-title">AI Monitoring</div>
+      <div class="roadmap-item-tag">Planned</div>
+    </div>
+    <div class="roadmap-item coming">
+      <div class="roadmap-item-num">09</div>
+      <div class="roadmap-item-title">AI Refactoring</div>
+      <div class="roadmap-item-tag">Planned</div>
+    </div>
+    <div class="roadmap-item coming">
+      <div class="roadmap-item-num">10</div>
+      <div class="roadmap-item-title">Team Collaboration</div>
+      <div class="roadmap-item-tag">Planned</div>
+    </div>
+    <div class="roadmap-item coming">
+      <div class="roadmap-item-num">11</div>
+      <div class="roadmap-item-title">AI Marketplace</div>
+      <div class="roadmap-item-tag">Planned</div>
+    </div>
+    <div class="roadmap-item coming">
+      <div class="roadmap-item-num">12</div>
+      <div class="roadmap-item-title">AI Templates</div>
+      <div class="roadmap-item-tag">Planned</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="footer-brand">AURA</div>
+    <div style="font-family:var(--mono); font-size:0.65rem; color:var(--text-muted); margin-top:6px; letter-spacing:0.08em">The Operating System for Software Creation</div>
+  </div>
+  <div class="footer-meta">
+    Built by Riva Web Solutions<br/>
+    © 2026 All rights reserved
+  </div>
+</footer>
+
+<!-- NOTIFICATION -->
+<div id="notification">
+  <div class="notif-label" id="notifLabel">Success</div>
+  <div class="notif-message" id="notifMessage">Application generated successfully.</div>
+</div>
+
+<script>
+// NOTIFICATION
+function showNotification(type, message) {
+  const el = document.getElementById('notification');
+  const label = document.getElementById('notifLabel');
+  const msg = document.getElementById('notifMessage');
+  label.className = 'notif-label ' + type;
+  label.textContent = type === 'success' ? '// Success' : '// Error';
+  msg.textContent = message;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 5000);
+}
+
+// SCROLL TO GENERATE
+function scrollToGenerate() {
+  document.getElementById('generation').scrollIntoView({ behavior: 'smooth' });
+  setTimeout(() => {
+    const btn = document.getElementById('generateBtn');
+    btn.style.boxShadow = '0 0 0 2px var(--accent)';
+    setTimeout(() => btn.style.boxShadow = '', 1500);
+  }, 800);
+}
+
+// GENERATION PIPELINE
+const stages = [
+  { label: 'Connecting to AURA engine', time: 300 },
+  { label: 'Architecture analysis', time: 600 },
+  { label: 'Frontend scaffolding', time: 700 },
+  { label: 'Generating React components', time: 900 },
+  { label: 'Generating pages and hooks', time: 700 },
+  { label: 'Backend initialization', time: 500 },
+  { label: 'Express.js API generation', time: 800 },
+  { label: 'Database schema design', time: 600 },
+  { label: 'Authentication module', time: 500 },
+  { label: 'Admin panel generation', time: 400 },
+  { label: 'Product, Cart, Order APIs', time: 700 },
+  { label: 'Middleware configuration', time: 300 },
+  { label: 'Error handling setup', time: 300 },
+  { label: 'Writing to file system', time: 500 },
+  { label: 'Finalizing project structure', time: 400 },
+];
+
+let isRunning = false;
+
+async function runGeneration() {
+  if (isRunning) return;
+  isRunning = true;
+
+  const btn = document.getElementById('generateBtn');
+  const heroBtn = document.getElementById('heroGenerateBtn');
+  const body = document.getElementById('consoleBody');
+  const status = document.getElementById('consoleStatus');
+  const timer = document.getElementById('genTimer');
+
+  btn.disabled = true;
+  heroBtn.disabled = true;
+  btn.textContent = 'Generating...';
+  status.textContent = 'Running';
+  status.style.color = 'var(--accent)';
+
+  body.innerHTML = '';
+
+  const startTime = Date.now();
+  let timerInterval = setInterval(() => {
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    timer.textContent = elapsed + 's';
+  }, 100);
+
+  // Render stages
+  for (let i = 0; i < stages.length; i++) {
+    const stage = stages[i];
+    const el = document.createElement('div');
+    el.className = 'gen-stage stage-active';
+    el.innerHTML = `
+      <span class="gen-stage-icon spinner">⟳</span>
+      <span class="gen-stage-text">${stage.label}</span>
+      <span class="gen-stage-time">running</span>
+    `;
+    body.appendChild(el);
+    body.scrollTop = body.scrollHeight;
+
+    await sleep(stage.time);
+
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(2);
+    el.className = 'gen-stage stage-done';
+    el.innerHTML = `
+      <span class="gen-stage-icon">✓</span>
+      <span class="gen-stage-text">${stage.label}</span>
+      <span class="gen-stage-time">${elapsed}s</span>
+    `;
+    body.scrollTop = body.scrollHeight;
+  }
+
+  // Make actual API call
+  const callEl = document.createElement('div');
+  callEl.className = 'gen-stage stage-active';
+  callEl.innerHTML = `
+    <span class="gen-stage-icon spinner">⟳</span>
+    <span class="gen-stage-text">POST /generate-fullstack</span>
+    <span class="gen-stage-time">...</span>
+  `;
+  body.appendChild(callEl);
+  body.scrollTop = body.scrollHeight;
+
+  try {
+    const response = await fetch('http://localhost:5000/generate-fullstack', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+
+    const data = await response.json();
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(2);
+
+    if (data.success) {
+      callEl.className = 'gen-stage stage-done';
+      callEl.innerHTML = `
+        <span class="gen-stage-icon">✓</span>
+        <span class="gen-stage-text">Generation complete — ${data.message}</span>
+        <span class="gen-stage-time">${elapsed}s</span>
+      `;
+
+      const finalEl = document.createElement('div');
+      finalEl.className = 'gen-stage';
+      finalEl.style.marginTop = '16px';
+      finalEl.style.padding = '12px 0';
+      finalEl.style.borderTop = '1px solid var(--border)';
+      finalEl.innerHTML = `
+        <span class="gen-stage-icon" style="color:var(--accent)">✦</span>
+        <span class="gen-stage-text" style="color:var(--accent)">Application ready. Output written to file system.</span>
+        <span class="gen-stage-time" style="color:var(--accent)">${elapsed}s</span>
+      `;
+      body.appendChild(finalEl);
+
+      status.textContent = 'Complete';
+      status.style.color = 'var(--green)';
+      showNotification('success', data.message || 'Full-stack application generated successfully.');
+    } else {
+      throw new Error(data.error || 'Generation failed');
+    }
+  } catch (err) {
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(2);
+    callEl.className = 'gen-stage stage-error';
+    callEl.innerHTML = `
+      <span class="gen-stage-icon">✗</span>
+      <span class="gen-stage-text">${err.message.includes('fetch') ? 'Could not connect to localhost:5000 — start the AURA server' : err.message}</span>
+      <span class="gen-stage-time">${elapsed}s</span>
+    `;
+    status.textContent = 'Error';
+    status.style.color = 'var(--red)';
+    showNotification('error', err.message.includes('fetch') ? 'Server not running. Start the AURA backend on port 5000.' : err.message);
+  }
+
+  clearInterval(timerInterval);
+  btn.disabled = false;
+  heroBtn.disabled = false;
+  btn.textContent = 'Generate Full Stack Application';
+  isRunning = false;
+}
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+</script>
+</body>
+</html>
